@@ -1,0 +1,141 @@
+# =============================================================================
+# Culture-Adaptive DiffRes Configuration
+# Paper 1: Culture-Adaptive Spectral Representations for Music Understanding
+# =============================================================================
+
+# --- Audio Processing ---
+audio:
+  sample_rate: 22050
+  duration: 30.0          # seconds per clip
+  n_fft: 2048
+  hop_length: 512
+  n_mels: 128
+  f_min: 20.0
+  f_max: 11025.0          # Nyquist / 2
+
+# --- DiffRes Core ---
+diffres:
+  enabled: true
+  target_length: 256       # output temporal frames (from ~1292 input frames for 30s@22050/512)
+  scorer_channels: [32, 1] # channels in the score network
+  scorer_kernel: 3
+  mode: "soft"             # "soft" (fully differentiable) or "hard" (STE-based)
+  temperature: 1.0         # Gumbel temperature for hard mode
+  regularization:
+    entropy_weight: 0.01   # encourage non-uniform resolution allocation
+    smoothness_weight: 0.001  # penalize jittery score maps
+
+# =============================================================================
+# TOGGLE 1: Culture-Adaptive Frequency Warping (Novel Paper 1 Contribution)
+# Learns a monotonic frequency-axis warping function that adapts to the
+# musical tradition's tuning system. Western mel scale emerges for
+# equal-temperament music; finer pitch resolution emerges for microtonal
+# traditions (Indian sruti, Turkish comma).
+# Position: BEFORE DiffRes (operates on frequency axis)
+# Inspiration: DiffRes for time axis → analogous for frequency axis
+# =============================================================================
+frequency_warping:
+  enabled: false            # <<< TOGGLE 1
+  n_control_points: 32     # learnable knots in the monotonic spline
+  init_mode: "mel"          # "mel" (init as mel scale), "linear", "log"
+  monotonic_method: "cumulative_softmax"  # ensures strict monotonicity
+  frequency_bins_out: 128   # output frequency resolution (can differ from n_mels)
+  regularization:
+    deviation_weight: 0.001 # penalize large deviation from mel baseline
+    smoothness_weight: 0.001
+
+# =============================================================================
+# TOGGLE 2: Multi-Scale Hierarchical Pooling (from MAST + HTS-AT)
+# After backbone features, applies temporal pooling at multiple scales
+# (beat ~0.5s, bar ~2s, phrase ~8s, section ~30s) and fuses them via
+# learnable attention. Captures both local rhythmic and global structural
+# patterns that a single-scale pooling would miss.
+# Position: AFTER backbone, BEFORE classification head
+# Inspiration: MAST (ICASSP 2023) hierarchical pooling, HTS-AT Swin layers
+# =============================================================================
+hierarchical_pooling:
+  enabled: false            # <<< TOGGLE 2
+  scales: [1, 4, 16, 64]   # temporal pooling kernel sizes (frames)
+  fusion: "attention"       # "attention" (learnable), "concat", "sum"
+  dropout: 0.1
+
+# =============================================================================
+# TOGGLE 3: Cross-Model Knowledge Distillation (from CMKD)
+# Uses a pre-trained audio classifier as teacher. Applies both logit-level
+# and feature-level distillation. The teacher operates on FIXED temporal
+# resolution, so the student with DiffRes learns BETTER resolution while
+# matching the teacher's representational quality.
+# Position: Training loss (auxiliary objective)
+# Inspiration: CMKD (Gong et al., 2022), Hinton et al. (2015)
+# =============================================================================
+knowledge_distillation:
+  enabled: false            # <<< TOGGLE 3
+  teacher: "cnn14"          # "cnn14" (PANNs), "resnet38", or path to checkpoint
+  temperature: 4.0
+  alpha_kd: 0.5             # weight of KD loss vs. CE loss
+  feature_distill: true     # also distill intermediate features
+  feature_layer: -2         # which teacher layer to align (-2 = penultimate)
+  freeze_teacher: true
+
+# --- Backbone ---
+backbone:
+  arch: "resnet18"          # "resnet18", "resnet34", "efficientnet_b0", "mobilenetv3"
+  pretrained_imagenet: true # use ImageNet-pretrained weights (cross-modal transfer)
+  in_channels: 1            # 1 for mono spectrogram
+  feature_dim: 512          # output feature dimension before classifier head
+
+# --- Classification Head ---
+classifier:
+  hidden_dims: [256]
+  dropout: 0.3
+  num_classes: 10           # GTZAN=10, override for custom dataset
+
+# --- Dataset ---
+dataset:
+  name: "gtzan"             # "gtzan" or "custom"
+  root: "./data/gtzan"
+  custom_root: "./data/custom"
+  custom_num_classes: null   # set when using custom dataset
+  split_ratio: [0.8, 0.1, 0.1]  # train/val/test
+  num_workers: 4
+  seed: 42
+
+# --- Training ---
+training:
+  epochs: 200
+  batch_size: 16
+  optimizer: "adamw"
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  scheduler: "cosine"
+  warmup_epochs: 10
+  label_smoothing: 0.1
+  mixup_alpha: 0.3          # 0 to disable
+  early_stopping_patience: 20
+  gradient_clip: 1.0
+
+# --- Transfer Learning ---
+transfer:
+  enabled: false
+  pretrained_path: null      # path to GTZAN-trained checkpoint
+  freeze_backbone_epochs: 10 # freeze backbone for first N epochs
+  lr_backbone: 1.0e-5        # lower LR for backbone during fine-tuning
+  lr_head: 1.0e-3            # higher LR for new head
+  lr_diffres: 5.0e-5         # LR for DiffRes modules during transfer
+
+# --- Augmentation ---
+augmentation:
+  time_mask_max: 40
+  freq_mask_max: 20
+  n_time_masks: 2
+  n_freq_masks: 2
+  noise_snr_db: [5, 30]     # random SNR range for additive noise
+  time_stretch: [0.9, 1.1]
+  pitch_shift: [-2, 2]       # semitones
+
+# --- Logging & Checkpointing ---
+logging:
+  log_dir: "./runs"
+  save_every: 10
+  visualize_every: 5          # save DiffRes/freq-warp visualizations every N epochs
+  experiment_name: "diffres_gtzan"
