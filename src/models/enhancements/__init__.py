@@ -1,9 +1,9 @@
-from .frequency_warping import CultureAdaptiveFrequencyWarping
+from .frequency_warping import AdaptiveFrequencyWarping
 from .hierarchical_pool import HierarchicalMultiScalePooling
 from .knowledge_distillation import TeacherWrapper, DistillationLoss
 
 __all__ = [
-    "CultureAdaptiveFrequencyWarping",
+    "AdaptiveFrequencyWarping",
     "HierarchicalMultiScalePooling",
     "TeacherWrapper",
     "DistillationLoss",

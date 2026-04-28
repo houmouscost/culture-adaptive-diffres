@@ -12,7 +12,7 @@ Usage:
 import torch
 from src.utils.config import build_argparser, get_config, get_device
 from src.data.dataset import build_dataloaders
-from src.models.classifier import CultureAdaptiveDiffResClassifier
+from src.models.classifier import AdaptiveSpectralResolutionClassifier
 from src.evaluation.metrics import compute_metrics, print_classification_report
 from src.evaluation.visualize import generate_all_visualizations
 
@@ -45,7 +45,7 @@ def main():
     _, _, test_loader, genre_names = build_dataloaders(cfg)
 
     # Build and load model
-    model = CultureAdaptiveDiffResClassifier(model_cfg)
+    model = AdaptiveSpectralResolutionClassifier(model_cfg)
     model.load_state_dict(ckpt['model_state_dict'], strict=False)
     model = model.to(device)
     model.eval()

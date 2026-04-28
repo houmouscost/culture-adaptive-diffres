@@ -30,7 +30,7 @@ import numpy as np
 
 from src.utils.config import build_argparser, get_config, get_device, deep_update
 from src.data.dataset import build_dataloaders
-from src.models.classifier import CultureAdaptiveDiffResClassifier
+from src.models.classifier import AdaptiveSpectralResolutionClassifier
 from src.training.trainer import Trainer
 from src.evaluation.visualize import plot_ablation_comparison
 
@@ -127,7 +127,7 @@ def run_single_config(
     print(f"  ABLATION: {name}")
     print(f"{'='*60}\n")
 
-    model = CultureAdaptiveDiffResClassifier(cfg)
+    model = AdaptiveSpectralResolutionClassifier(cfg)
     trainer = Trainer(model, train_loader, val_loader, cfg, device)
     best_ckpt = trainer.train()
 

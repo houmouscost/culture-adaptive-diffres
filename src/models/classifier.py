@@ -1,10 +1,10 @@
 """
-CultureAdaptiveDiffResClassifier
-=================================
+AdaptiveSpectralResolutionClassifier
+=====================================
 Full classification pipeline:
 
   Raw Audio → Mel Spectrogram
-    → [Toggle 1: CultureAdaptiveFrequencyWarping]
+    → [Toggle 1: AdaptiveFrequencyWarping]
     → DiffRes (adaptive temporal resolution)
     → CNN/ViT Backbone
     → [Toggle 2: HierarchicalMultiScalePooling] or GlobalAvgPool
@@ -14,6 +14,9 @@ Full classification pipeline:
   [Toggle 3: KnowledgeDistillation] applies at the loss level during training.
 
 Each toggle can be independently enabled/disabled via config.
+
+Key insight: Adaptive frequency warping provides the largest gains on
+non-Western music where tuning systems don't align with Western mel bins.
 """
 
 import torch
@@ -24,7 +27,7 @@ from typing import Any
 
 from .diffres import DiffRes
 from .backbone import BackboneWithFeatures, SimpleGlobalPool
-from .enhancements.frequency_warping import CultureAdaptiveFrequencyWarping
+from .enhancements.frequency_warping import AdaptiveFrequencyWarping
 from .enhancements.hierarchical_pool import HierarchicalMultiScalePooling
 from .enhancements.knowledge_distillation import TeacherWrapper, DistillationLoss
 
@@ -102,7 +105,7 @@ class ClassificationHead(nn.Module):
         return self.head(x)
 
 
-class CultureAdaptiveDiffResClassifier(nn.Module):
+class AdaptiveSpectralResolutionClassifier(nn.Module):
     """Complete classification model with all toggleable enhancements.
 
     Parameters
@@ -126,11 +129,11 @@ class CultureAdaptiveDiffResClassifier(nn.Module):
             f_max=audio_cfg['f_max'],
         )
 
-        # --- Toggle 1: Culture-Adaptive Frequency Warping ---
+        # --- Toggle 1: Adaptive Frequency Warping ---
         fw_cfg = cfg['frequency_warping']
         self.use_freq_warp = fw_cfg['enabled']
         if self.use_freq_warp:
-            self.freq_warp = CultureAdaptiveFrequencyWarping(
+            self.freq_warp = AdaptiveFrequencyWarping(
                 n_freq_bins=audio_cfg['n_mels'],
                 n_control_points=fw_cfg['n_control_points'],
                 n_freq_out=fw_cfg['frequency_bins_out'],

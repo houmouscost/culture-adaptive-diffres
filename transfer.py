@@ -59,7 +59,7 @@ def main():
         sys.exit(1)
 
     print(f"\n{'='*60}")
-    print(f"  Culture-Adaptive DiffRes — Transfer Learning")
+    print(f"  Adaptive Spectral Resolution — Transfer Learning")
     print(f"  Source: {pretrained_path}")
     print(f"  Target: {cfg['dataset'].get('custom_root', cfg['dataset']['root'])}")
     print(f"  Device: {device}")

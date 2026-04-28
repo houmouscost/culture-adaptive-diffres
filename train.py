@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 """
-train.py — Train CultureAdaptiveDiffRes on GTZAN (or custom dataset).
+train.py — Train Adaptive Spectral Resolution model on GTZAN, Turkish Makam,
+           Saraga, or custom datasets.
 ======================================================================
 
 Usage:
-  # Default: DiffRes only (no enhancements)
+  # Default: DiffRes only on GTZAN
   python train.py
 
-  # Enable Toggle 1: Culture-Adaptive Frequency Warping
+  # Train on Turkish Makam
+  python train.py dataset.name=turkish_makam
+
+  # Train on Saraga Hindustani
+  python train.py dataset.name=saraga_hindustani
+
+  # Enable Toggle 1: Adaptive Frequency Warping
   python train.py frequency_warping.enabled=true
-
-  # Enable Toggle 2: Hierarchical Multi-Scale Pooling
-  python train.py hierarchical_pooling.enabled=true
-
-  # Enable Toggle 3: Knowledge Distillation
-  python train.py knowledge_distillation.enabled=true
 
   # Enable all toggles
   python train.py frequency_warping.enabled=true \
@@ -32,7 +33,7 @@ import numpy as np
 
 from src.utils.config import build_argparser, get_config, get_device
 from src.data.dataset import build_dataloaders
-from src.models.classifier import CultureAdaptiveDiffResClassifier
+from src.models.classifier import AdaptiveSpectralResolutionClassifier
 from src.training.trainer import Trainer
 
 
@@ -56,7 +57,7 @@ def main():
     set_seed(cfg['dataset']['seed'])
 
     print(f"\n{'='*60}")
-    print(f"  Culture-Adaptive DiffRes — Training on {cfg['dataset']['name'].upper()}")
+    print(f"  Adaptive Spectral Resolution — Training on {cfg['dataset']['name'].upper()}")
     print(f"  Device: {device}")
     print(f"{'='*60}\n")
 
@@ -64,7 +65,7 @@ def main():
     train_loader, val_loader, test_loader, genre_names = build_dataloaders(cfg)
 
     # Build model
-    model = CultureAdaptiveDiffResClassifier(cfg)
+    model = AdaptiveSpectralResolutionClassifier(cfg)
 
     # Train
     trainer = Trainer(model, train_loader, val_loader, cfg, device)

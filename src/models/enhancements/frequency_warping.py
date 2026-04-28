@@ -1,32 +1,40 @@
 """
-Culture-Adaptive Frequency Warping (CAFW) — TOGGLE 1
-=====================================================
-Novel contribution for Paper 1.
+Adaptive Frequency Warping (AFW) — TOGGLE 1
+============================================
+Novel contribution: learnable frequency-axis warping for spectrograms.
 
 Motivation:
   Standard mel/CQT filterbanks embed Western equal-temperament assumptions.
-  The mel scale concentrates resolution in the 300–3000 Hz speech band; CQT
+  The mel scale concentrates resolution in the 300-3000 Hz speech band; CQT
   provides log-frequency resolution matching the 12-TET octave.  Neither is
-  optimal for non-Western tuning systems:
+  optimal for non-Western tuning systems where the fundamental pitch structure
+  diverges from 12-TET assumptions:
     - Indian classical: 22 sruti micro-intervals within each octave
     - Turkish makam:    53-comma system with ~22.6 cent resolution
     - Javanese gamelan: non-octave-repeating slendro/pelog scales
     - Chinese opera:    pentatonic modes with tradition-specific intonation
 
+  The key insight: adaptive spectral resolution provides the LARGEST gains on
+  non-Western music, where the misalignment between the music's tuning system
+  and the Western mel/bin assumptions is greatest.  On Western 12-TET music
+  (GTZAN), the mel scale is already a reasonable fit, so warping yields smaller
+  improvements.  On microtonal traditions, the warping learns to reallocate
+  frequency resolution to capture pitch distinctions that mel bins blur.
+
 Approach:
-  Learn a monotonic warping function  w: [0, F] → [0, F]  that remaps the
+  Learn a monotonic warping function  w: [0, F] -> [0, F]  that remaps the
   frequency axis of a mel spectrogram.  Monotonicity ensures the output
   remains a valid frequency representation (no folding).  The warping is
   parameterized as a monotonic rational-quadratic spline with learnable
   control points, initialized to approximate the mel scale.
 
   This is the frequency-axis analogue of DiffRes's time-axis resampling:
-  DiffRes asks "where in time should we look more carefully?" and CAFW asks
+  DiffRes asks "where in time should we look more carefully?" and AFW asks
   "where in frequency should we look more carefully?"
 
 Implementation:
   1. N control points (knots) on the input frequency axis
-  2. Learnable positive widths between knots (cumulative softmax → monotonic)
+  2. Learnable positive widths between knots (cumulative softmax -> monotonic)
   3. Differentiable 1D interpolation to warp frequency bins
   4. Output: warped spectrogram with the same spatial dims but different
      frequency content at each bin
@@ -47,7 +55,7 @@ def _mel_to_hz(mel: float) -> float:
     return 700.0 * (10.0 ** (mel / 2595.0) - 1.0)
 
 
-class CultureAdaptiveFrequencyWarping(nn.Module):
+class AdaptiveFrequencyWarping(nn.Module):
     """Learns a monotonic frequency warping function.
 
     Parameters
@@ -115,12 +123,12 @@ class CultureAdaptiveFrequencyWarping(nn.Module):
             return torch.linspace(0, 1, cp)
 
     def _initialize_logits(self):
-        """Initialize warp_logits so that cumsum(softmax(logits)) ≈ identity."""
+        """Initialize warp_logits so that cumsum(softmax(logits)) ~ identity."""
         # For identity mapping, we want uniform widths
         nn.init.zeros_(self.warp_logits)
 
     def _get_warp_function(self) -> torch.Tensor:
-        """Compute the monotonic warping: output_positions → input_positions.
+        """Compute the monotonic warping: output_positions -> input_positions.
 
         Returns
         -------

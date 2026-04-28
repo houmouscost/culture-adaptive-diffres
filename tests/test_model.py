@@ -33,11 +33,11 @@ def make_test_config(
 
 def test_forward_pass(name, cfg):
     """Test that model builds and forward pass completes."""
-    from src.models.classifier import CultureAdaptiveDiffResClassifier
+    from src.models.classifier import AdaptiveSpectralResolutionClassifier
 
     print(f"  Testing: {name}...", end=' ')
     try:
-        model = CultureAdaptiveDiffResClassifier(cfg)
+        model = AdaptiveSpectralResolutionClassifier(cfg)
         model.eval()
 
         # Simulate 30s audio at 22050 Hz
