@@ -1,0 +1,4 @@
+Model,Accuracy,F1-Score (Macro),Precision (Macro),Recall (Macro),F1-Score (Weighted)
+Random Forest (Tabular),1.0,1.0,1.0,1.0,1.0
+Support Vector Machine (Tabular),1.0,1.0,1.0,1.0,1.0
+2D CNN (Spectrogram),1.0,1.0,1.0,1.0,1.0
