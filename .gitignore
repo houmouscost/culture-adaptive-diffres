@@ -1,0 +1,71 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS Generated Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Virtual Environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Data and Datasets
+# Ignore all data files to prevent pushing large datasets to Git
+data/
+dataset/
+datasets/
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+
+# Data formats often used
+*.csv
+*.json
+*.npy
+*.npz
+*.pt
+*.pth
+*.h5
+*.hdf5
+*.pkl
+*.parquet
+
+# Logs and Model Outputs
+runs/
+models/
+checkpoints/
+logs/
+*.log
+tb_logs/
+wandb/
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+
+# Coverage and Tests
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+.pytest_cache/
